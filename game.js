@@ -1,0 +1,106 @@
+import { randomBytes, randomInt } from 'node:crypto'
+
+export const token = () => randomBytes(24).toString('hex')
+export function check(ok, message = 'Ação indisponível nesta etapa.') {
+  if (!ok) throw new Error(message)
+}
+function shuffle(values) {
+  const a = [...values]
+  for (let i = a.length - 1; i; i--) {
+    const j = randomInt(i + 1)
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+export function create(seconds) {
+  check([30, 45, 60, 90].includes(seconds), 'Escolha o tempo de votação.')
+  return { host: token(), phase: 'lobby', seconds, players: [], round: 0, order: [] }
+}
+const author = g => g.players.find(p => p.id === g.order[g.round - 1])
+const player = (g, key) => g.players.find(p => p.key === key)
+const normalize = s => s.normalize('NFC').toLocaleLowerCase('pt-BR')
+function clean(s, max) {
+  check(typeof s === 'string' && s.trim() && s.length <= max, 'Confira os campos e seus tamanhos.')
+  return s.trim().replace(/\s+/g, ' ')
+}
+
+// A transição só ocorre uma vez, mesmo com várias consultas simultâneas.
+export function tick(g, now) {
+  if (g.phase !== 'vote' || (now < g.until && Object.keys(g.votes).length < g.players.length - 1)) return false
+  g.phase = 'result'
+  const a = author(g)
+  const lie = a.options.indexOf(a.lie)
+  const previous = a.fooled
+  for (const [id, choice] of Object.entries(g.votes)) {
+    if (choice === lie) g.players.find(p => p.id === id).hits++
+    else a.fooled++
+  }
+  if (a.fooled - previous === g.players.length - 1) a.bonus = 10
+  return true
+}
+
+export function act(g, key, input, now) {
+  const { action } = input
+  const me = player(g, key)
+  if (action === 'join') {
+    check(g.phase === 'lobby' && !me && g.players.length < 50, 'Inscrições encerradas ou dispositivo já inscrito.')
+    const name = clean(input.name, 40)
+    check(!g.players.some(p => normalize(p.name) === normalize(name)), 'Esse nome já está em uso. Use um sobrenome ou volte ao navegador do cadastro.')
+    const next = key === g.host ? key : token()
+    g.players.push({ key: next, id: token().slice(0,12), name, hits: 0, fooled: 0, bonus: 0 })
+    return next
+  }
+  if (action === 'stories') {
+    check(g.phase === 'lobby' && me)
+    check(Array.isArray(input.values) && input.values.length === 3)
+    const v = input.values.map(x => clean(x, 160))
+    check(new Set(v.map(normalize)).size === 3, 'Escreva três frases diferentes.')
+    me.options = shuffle(v)
+    me.lie = v[2]
+  } else if (action === 'vote') {
+    check(g.phase === 'vote' && input.round === g.round && now < g.until, 'Votação encerrada.')
+    check(me && me !== author(g) && !Object.hasOwn(g.votes, me.id), 'Você não pode votar nesta rodada.')
+    check([0, 1, 2].includes(input.choice))
+    g.votes[me.id] = input.choice
+    tick(g, now)
+  } else {
+    check(key === g.host, 'Apenas o organizador pode fazer isso.')
+    if (action === 'remove') {
+      check(g.phase === 'lobby' && input.id !== me?.id)
+      g.players = g.players.filter(p => p.id !== input.id)
+    } else if (action === 'next') {
+      check(input.round === g.round && ['lobby','result'].includes(g.phase))
+      if (!g.round) {
+        check(g.players.length >= 2 && g.players.every(p => p.options), 'Precisamos de pelo menos duas pessoas e todas devem estar prontas.')
+        g.order = shuffle(g.players.map(p => p.id))
+      }
+      if (g.round === g.players.length) {
+        g.phase = 'end'
+      } else {
+        g.phase = 'vote'
+        g.round++
+        g.until = now + g.seconds * 1000
+        g.votes = {}
+      }
+    } else check(false)
+  }
+  return key
+}
+
+// Lista explícita dos campos visíveis. Nem o organizador recebe as histórias futuras.
+export function view(g, key, now) {
+  const me = player(g, key)
+  const v = { phase:g.phase, seconds:g.seconds, round:g.round, now, host:key === g.host,
+    me:me?.id, players:g.players.map(p=>({id:p.id,name:p.name,ready:!!p.options,
+      hits:p.hits,fooled:p.fooled,bonus:p.bonus,score:p.hits*10+p.fooled*2+p.bonus})) }
+  if (['vote','result'].includes(g.phase)) {
+    const a = author(g)
+    const votes = Object.values(g.votes)
+    Object.assign(v, { author:a.id, options:a.options, until:g.until, count:votes.length, choice:g.votes[me?.id] })
+    if (g.phase === 'result') {
+      v.lie = a.options.indexOf(a.lie)
+      v.totals = [0,1,2].map(i=>votes.filter(x=>x===i).length)
+    }
+  }
+  return v
+}

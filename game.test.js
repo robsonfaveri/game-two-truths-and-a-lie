@@ -1,0 +1,83 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {create,act,view,tick} from './game.js'
+
+function setup(n=3) {
+  const g=create(30)
+  for(let i=0;i<n;i++){
+    const key=act(g,i?'':g.host,{action:'join',name:'Jogador '+i},0)
+    act(g,key,{action:'stories',values:['primeira '+i,'segunda '+i,'blefe '+i]},0)
+  }
+  return g
+}
+const next=g=>act(g,g.host,{action:'next',round:g.round},0)
+const vote=(g,p,choice)=>act(g,p.key,{action:'vote',round:g.round,choice},1)
+
+test('organizador joga sem acesso antecipado e telão não recebe voto pessoal',()=>{
+  const g=setup()
+  for (const k of [g.host,'',g.players[1].key]) {
+    const json=JSON.stringify(view(g,k,0))
+    assert.doesNotMatch(json,/blefe|primeira|segunda/)
+    for (const p of g.players) assert.ok(!json.includes(p.key))
+  }
+  next(g)
+  const host=view(g,g.host,0)
+  assert.equal(host.options.length,3)
+  assert.equal(host.lie,undefined)
+  const a=g.players.find(p=>p.id===host.author)
+  const p=g.players.find(p=>p!==a)
+  assert.throws(()=>vote(g,a,0))
+  assert.throws(()=>vote(g,{key:''},0))
+  assert.throws(()=>vote(g,p,3))
+  vote(g,p,0)
+  assert.throws(()=>vote(g,p,2))
+  assert.equal(view(g,'',1).choice,undefined)
+  assert.equal(view(g,p.key,1).choice,0)
+  assert.equal(view(g,g.host,1).totals,undefined)
+  assert.throws(()=>next(g))
+  assert.throws(()=>act(g,g.host,{action:'join',name:'Intruso'},1))
+})
+
+test('tempo esgotado, abstenção, rodada antiga e apuração idempotente',()=>{
+  const g=setup()
+  next(g)
+  const [a,b]=g.order.map(id=>g.players.find(p=>p.id===id))
+  vote(g,b,(a.options.indexOf(a.lie)+1)%3)
+  assert.equal(tick(g,29999),false)
+  assert.equal(tick(g,30000),true)
+  assert.equal(tick(g,30001),false)
+  assert.equal(a.fooled,1)
+  assert.equal(a.bonus,0)
+  next(g)
+  assert.throws(()=>act(g,a.key,{action:'vote',round:1,choice:0},1))
+})
+
+test('14 participantes, uma vez por pessoa, bônus e classificação',()=>{
+  const g=setup(14)
+  const seen=new Set()
+  for(let i=0;i<14;i++){
+    next(g)
+    const a=g.players.find(p=>p.id===view(g,'',0).author)
+    seen.add(a.id)
+    const lie=a.options.indexOf(a.lie)
+    for(const p of g.players) if(a!==p) vote(g,p,i===0?(lie+1)%3:lie)
+    assert.equal(g.phase,'result')
+    assert.equal(view(g,'',1).totals[lie],i===0?0:13)
+  }
+  next(g)
+  assert.equal(seen.size,14)
+  assert.equal(g.phase,'end')
+  assert.deepEqual(view(g,'',2).players.map(p=>p.score).sort((a,b)=>b-a),[166,...Array(13).fill(120)])
+})
+
+test('permissões, nomes duplicados e cadastro incompleto',()=>{
+  const g=setup(2)
+  assert.throws(()=>act(g,'',{action:'next',round:0},0))
+  assert.throws(()=>act(g,'',{action:'join',name:' jogador  0 '},0))
+  const key=act(g,'',{action:'join',name:'Teste'},0)
+  assert.throws(()=>act(g,key,{action:'stories',values:['A','a','b']},0))
+  assert.throws(()=>next(g))
+  assert.throws(()=>act(g,key,{action:'remove',id:g.players[0].id},0))
+  act(g,g.host,{action:'remove',id:g.players[2].id},0)
+  next(g)
+})

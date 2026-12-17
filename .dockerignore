@@ -1,0 +1,6 @@
+*
+!public/
+!public/**
+!game.js
+!server.js
+!package.json
