@@ -4,7 +4,7 @@ const screenMode = params.has('tela')
 let code = (params.get('sala')||'').trim().toUpperCase()
 let state, last, busy=false, offset=0, editing=false, toastTimer
 const esc = v => String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const invite = () => location.origin+'/?sala='+encodeURIComponent(code)
+const invite = () => location.origin+'/game-two-truths-and-a-lie/?sala='+encodeURIComponent(code)
 const keyName = () => 'cao:'+code
 const action = (id,label,cls='primary') => `<button type="button" class="${cls}" data-do="${id}">${label}</button>`
 const field = (label,name,max,placeholder) => `<label>${label}<input autocomplete="off" required maxlength="${max}" name="${name}" placeholder="${placeholder}"></label>`
@@ -15,13 +15,13 @@ function toast(msg){
 }
 $('how').onclick=()=>$('rules').showModal()
 function home(){
-  const recent=localStorage.getItem('recent')
+  const recent=localStorage.getItem('cao:recent')
   $('main').innerHTML=`<div class="hero"><section>
     <div class="eyebrow"><i></i> JOGO EM GRUPO &nbsp; / &nbsp; 2 A 50 PESSOAS</div>
     <h1>Duas verdades<br>e uma <em>mentira.</em></h1>
     <p>Quem tem a melhor cara de blefe? Conte três histórias e veja quem consegue descobrir a falsa.</p>
     <div class="row">${action('setup','Criar sala &nbsp; ↗')}${action('enter','Entrar com código','outline')}</div>
-    ${recent && /^[A-F0-9]{10}$/.test(recent)?'<a class="recent" href="/?sala='+recent+'">Voltar à sala '+recent+' →</a>':''}
+    ${recent && /^[A-F0-9]{10}$/.test(recent)?'<a class="recent" href="./?sala='+recent+'">Voltar à sala '+recent+' →</a>':''}
     </section>
     <div class="deck" aria-hidden="true">
     ${['A','B','C'].map((c,i)=>`<div class="card face${i}"><b>${c}</b><div class="eyes"><i></i><i></i></div><div class="mouth"></div><b>${c}</b></div>`).join('')}
@@ -131,29 +131,29 @@ async function request(action,extra={}){
   busy=new Promise(resolve=>{release=resolve})
   try{
     const key=screenMode?'':localStorage.getItem(keyName())||''
-    const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,key,action,...extra}),signal:AbortSignal.timeout(8000)})
+    const response=await fetch('https://cao-pages-api.reassuringcocoa32.chatgpt.site/api',{credentials:'omit',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,key,action,...extra}),signal:AbortSignal.timeout(8000)})
     const s=await response.json()
     if(s.error){
       if(s.error==='Sala inexistente ou expirada.') {
-        if(localStorage.getItem('recent')===code) localStorage.removeItem('recent')
+        if(localStorage.getItem('cao:recent')===code) localStorage.removeItem('cao:recent')
         localStorage.removeItem(keyName())
         state=null
       }
       if(!state && code){
-        $('main').innerHTML=panel('Confira o convite','<p>'+esc(s.error)+'</p><a href="/">Voltar ao início</a>')
+        $('main').innerHTML=panel('Confira o convite','<p>'+esc(s.error)+'</p><a href="./">Voltar ao início</a>')
         code=''
       }
       return toast(s.error)
     }
     if(s.deleted){
       localStorage.removeItem(keyName())
-      localStorage.removeItem('recent')
-      return location.replace('/')
+      localStorage.removeItem('cao:recent')
+      return location.replace('./')
     }
     if(s.key){
       code=s.code
       localStorage.setItem(keyName(),s.key)
-      localStorage.setItem('recent',code)
+      localStorage.setItem('cao:recent',code)
       history.replaceState(null,'',invite())
     }
     if(action==='stories') editing=false
@@ -166,7 +166,7 @@ $('main').onsubmit=e=>{
   e.preventDefault()
   const {id}=e.target
   const d=Object.fromEntries(new FormData(e.target))
-  if(id==='enter') return location.assign('/?sala='+encodeURIComponent(d.code.trim().toUpperCase()))
+  if(id==='enter') return location.assign('./?sala='+encodeURIComponent(d.code.trim().toUpperCase()))
   if(id==='create') return request(id,{seconds:Number(d.seconds)})
   if(id==='join') return request(id,{name:d.name})
   if(id==='stories') return request(id,{values:[d.one,d.two,d.three]})
