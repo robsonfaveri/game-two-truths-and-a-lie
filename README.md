@@ -63,7 +63,7 @@ Abra [localhost:3000](http://localhost:3000). Para simular um segundo jogador, u
 ## Manter as versões publicadas
 
 - **Branch `main`** — contém o servidor Node.js, os testes e a interface em `public/`. Os comandos de execução local e Docker usam essa versão.
-- **Branch [`gh-pages`](https://github.com/robsonfaveri/game-two-truths-and-a-lie/tree/gh-pages)** — contém a interface publicada pelo GitHub Pages. Ao levar mudanças de `public/` para a raiz dessa branch, preserve os caminhos relativos, o prefixo `/game-two-truths-and-a-lie/` nos convites e o endereço da API configurado em `app.js`.
+- **Branch [`gh-pages`](https://github.com/robsonfaveri/game-two-truths-and-a-lie/tree/gh-pages)** — contém a interface publicada pelo GitHub Pages. Ao levar mudanças de `public/` para a raiz dessa branch, preserve os caminhos relativos, o prefixo `/game-two-truths-and-a-lie/` nos convites e o endereço da API de produção (em `api.js` nesta versão).
 - **Servidores** — o site original e a API do GitHub Pages são projetos independentes. Cada um usa seu próprio banco D1. Para atualizar a lógica de votação ou pontuação nos dois ambientes, publique a alteração em cada projeto separadamente.
 
 Um commit na `main` não atualiza automaticamente os dois sites. Após publicar, teste a criação de sala, o convite e o telão em cada endereço. Um convite do GitHub Pages deve abrir no GitHub Pages.
@@ -78,3 +78,13 @@ docker run -d --name cao --restart unless-stopped -p 127.0.0.1:3000:3000 -v cao-
 ```
 
 Nesse exemplo, aponte o proxy HTTPS da máquina para 127.0.0.1:3000 na raiz do domínio. Se a hospedagem gerencia containers, selecione o Dockerfile, monte um volume persistente gravável pelo usuário node em /app/data e use uma única instância. Sem Docker, configure PORT (padrão 3000) e DATA_DIR (padrão ./data) e execute npm start. Evite discos temporários e serviços que dormem durante a votação.
+
+## Organização do código
+
+- `server.js` conecta o servidor HTTP, o serviço de salas e o SQLite.
+- `src/http.js` valida a requisição e envia a resposta. `src/assets.js` lista os arquivos públicos permitidos. Registre ali cada módulo novo da interface.
+- `src/rooms.js` coordena criação, expiração, ações e salvamento das salas. `src/sqlite.js` concentra as consultas ao banco.
+- `game.js` contém as regras da partida e define o que cada pessoa pode ver.
+- `public/app.js` controla eventos, sessão e atualização da tela. `public/api.js` envia as ações. `public/views/` gera o HTML por fase da partida.
+
+Para testar, execute `npm test` com Node.js 24 ou superior. A interface usa módulos ES nativos. Ao preparar uma publicação futura no GitHub Pages, inclua também os módulos de `views/` e ajuste a URL da API em `api.js`.

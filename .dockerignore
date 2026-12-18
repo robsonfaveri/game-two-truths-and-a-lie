@@ -4,3 +4,5 @@
 !game.js
 !server.js
 !package.json
+!src/
+!src/**
