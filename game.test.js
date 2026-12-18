@@ -113,3 +113,40 @@ test('leitura sem prazo, sem votos e sem reinício por clique duplo',()=>{
   assert.equal(view(g,g.host,later+40000).until,undefined)
   assert.equal(g.phase,'reading')
 })
+
+test('distribui a mentira de forma equilibrada para 2 a 50 jogadores, inclusive com cadastros antigos',()=>{
+  for(let n=2;n<=50;n++){
+    const g=setup(n)
+    for(const p of g.players) p.options.reverse()
+    read(g)
+    const positions=g.order.map(id=>{
+      const p=g.players.find(person=>person.id===id)
+      const i=g.players.indexOf(p)
+      assert.deepEqual([...p.options].sort(),['blefe '+i,'primeira '+i,'segunda '+i])
+      return p.options.indexOf(p.lie)
+    })
+    const counts=[0,1,2].map(k=>positions.filter(x=>x===k).length)
+    assert.ok(Math.max(...counts)-Math.min(...counts)<=1)
+    assert.ok(!positions.some((x,i)=>x===positions[i-1] && x===positions[i-2]))
+  }
+})
+
+test('a mesma ordem sobrevive a recarregamento, leitura, votação e revelação',()=>{
+  const g=setup(14)
+  for(let i=0;i<14;i++){
+    read(g)
+    const {options,author}=view(g,'',0)
+    const lie=options.findIndex(s=>s.startsWith('blefe '))
+    openVoting(g)
+    for(const p of g.players){
+      const v=view(JSON.parse(JSON.stringify(g)),p.key,0)
+      assert.deepEqual(v.options,options)
+      assert.equal(v.lie,undefined)
+    }
+    for(const p of g.players) if(p.id!==author) vote(g,p,lie)
+    const result=view(g,'',2)
+    assert.deepEqual(result.options,options)
+    assert.equal(result.lie,lie)
+    assert.equal(result.totals[lie],13)
+  }
+})

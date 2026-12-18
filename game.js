@@ -12,6 +12,33 @@ function shuffle(values) {
   }
   return a
 }
+// Distribui as posições por partida, sem associar a sobra a uma letra fixa.
+function liePositions(size) {
+  const letters = shuffle([0, 1, 2])
+  const bag = Array.from({length:size}, (_, i) => letters[i % 3])
+  // Rejeitar sequências longas sem impor um ciclo A/B/C.
+  for (let attempt = 0; attempt < 64; attempt++) {
+    const positions = shuffle(bag)
+    if (!positions.some((x,i) => x === positions[i-1] && x === positions[i-2])) return positions
+  }
+  // Limita o trabalho em salas grandes. Cada trio contém três letras distintas.
+  const fallback = []
+  for (let i = 0; i < size; i += 3) fallback.push(...shuffle(bag.slice(i,i+3)))
+  return fallback
+}
+
+function prepareRounds(g) {
+  const players = shuffle(g.players)
+  const positions = liePositions(players.length)
+  g.order = players.map(p => p.id)
+  players.forEach((p,i) => {
+    // Identifica a mentira pelo texto para aceitar cadastros da versão anterior.
+    const options = shuffle(p.options.filter(text => text !== p.lie))
+    options.splice(positions[i], 0, p.lie)
+    p.options = options
+  })
+}
+
 export function create(seconds) {
   check([30, 45, 60, 90].includes(seconds), 'Escolha o tempo de votação.')
   return { host: token(), phase: 'lobby', seconds, players: [], round: 0, order: [] }
@@ -55,7 +82,7 @@ export function act(g, key, input, now) {
     check(Array.isArray(input.values) && input.values.length === 3)
     const v = input.values.map(x => clean(x, 160))
     check(new Set(v.map(normalize)).size === 3, 'Escreva três frases diferentes.')
-    me.options = shuffle(v)
+    me.options = v
     me.lie = v[2]
   } else if (action === 'vote') {
     check(g.phase === 'vote' && input.round === g.round && now < g.until, 'Votação encerrada.')
@@ -76,7 +103,7 @@ export function act(g, key, input, now) {
       check(input.round === g.round && ['lobby','result'].includes(g.phase))
       if (!g.round) {
         check(g.players.length >= 2 && g.players.every(p => p.options), 'Precisamos de pelo menos duas pessoas e todas devem estar prontas.')
-        g.order = shuffle(g.players.map(p => p.id))
+        prepareRounds(g)
       }
       if (g.round === g.players.length) {
         g.phase = 'end'
