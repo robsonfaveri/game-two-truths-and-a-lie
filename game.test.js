@@ -10,7 +10,12 @@ function setup(n=3) {
   }
   return g
 }
-const next=g=>act(g,g.host,{action:'next',round:g.round},0)
+const read=g=>act(g,g.host,{action:'next',round:g.round},0)
+const openVoting=(g,key=g.host,round=g.round,now=0)=>act(g,key,{action:'openVoting',round},now)
+const next=g=>{
+  read(g)
+  if(g.phase==='reading') openVoting(g)
+}
 const vote=(g,p,choice)=>act(g,p.key,{action:'vote',round:g.round,choice},1)
 
 test('organizador joga sem acesso antecipado e telão não recebe voto pessoal',()=>{
@@ -80,4 +85,31 @@ test('permissões, nomes duplicados e cadastro incompleto',()=>{
   assert.throws(()=>act(g,key,{action:'remove',id:g.players[0].id},0))
   act(g,g.host,{action:'remove',id:g.players[2].id},0)
   next(g)
+})
+
+test('leitura sem prazo, sem votos e sem reinício por clique duplo',()=>{
+  const g=setup()
+  read(g)
+  const later=3600000
+  const guest=g.players[1]
+  assert.equal(tick(g,later),false)
+  for(const key of ['',guest.key,g.host]){
+    const s=view(g,key,later)
+    assert.equal(s.phase,'reading')
+    assert.equal(s.until,undefined)
+    assert.equal(s.options.length,3)
+    assert.equal(s.lie,undefined)
+  }
+  assert.throws(()=>vote(g,g.players.find(p=>p.id!==g.order[0]),1))
+  assert.throws(()=>openVoting(g,guest.key))
+  assert.throws(()=>openVoting(g,''))
+  assert.throws(()=>read(g))
+  openVoting(g,g.host,1,later)
+  assert.throws(()=>openVoting(g,g.host,1,later+1000))
+  assert.equal(g.until,later+30000)
+  tick(g,g.until)
+  read(g)
+  assert.throws(()=>openVoting(g,g.host,1,later+40000))
+  assert.equal(view(g,g.host,later+40000).until,undefined)
+  assert.equal(g.phase,'reading')
 })

@@ -68,6 +68,10 @@ export function act(g, key, input, now) {
     if (action === 'remove') {
       check(g.phase === 'lobby' && input.id !== me?.id)
       g.players = g.players.filter(p => p.id !== input.id)
+    } else if (action === 'openVoting') {
+      check(g.phase === 'reading' && input.round === g.round, 'A leitura desta rodada já terminou.')
+      g.until = now + g.seconds * 1000
+      g.phase = 'vote'
     } else if (action === 'next') {
       check(input.round === g.round && ['lobby','result'].includes(g.phase))
       if (!g.round) {
@@ -77,9 +81,9 @@ export function act(g, key, input, now) {
       if (g.round === g.players.length) {
         g.phase = 'end'
       } else {
-        g.phase = 'vote'
+        g.phase = 'reading'
         g.round++
-        g.until = now + g.seconds * 1000
+        delete g.until
         g.votes = {}
       }
     } else check(false)
@@ -93,7 +97,7 @@ export function view(g, key, now) {
   const v = { phase:g.phase, seconds:g.seconds, round:g.round, now, host:key === g.host,
     me:me?.id, players:g.players.map(p=>({id:p.id,name:p.name,ready:!!p.options,
       hits:p.hits,fooled:p.fooled,bonus:p.bonus,score:p.hits*10+p.fooled*2+p.bonus})) }
-  if (['vote','result'].includes(g.phase)) {
+  if (['reading','vote','result'].includes(g.phase)) {
     const a = author(g)
     const votes = Object.values(g.votes)
     Object.assign(v, { author:a.id, options:a.options, until:g.until, count:votes.length, choice:g.votes[me?.id] })

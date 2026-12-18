@@ -55,8 +55,8 @@ function lobby(s,me){
   ${me?'<p>✓ Suas histórias estão guardadas, '+esc(me.name)+'.</p>'+action('edit','Substituir histórias','quiet'):''}
   ${s.host?`<p>Compartilhe só a aba do telão no Meet. Mantenha esta aba para votar e controlar o jogo.</p>
   ${!me?action('participate','Também quero jogar','outline'):''}
-  <p>Espere todos ficarem prontos. Depois do início, a lista fecha.</p>
-  <button class="primary" data-do="start" ${canStart?'':'disabled'}>Iniciar partida · ${s.seconds}s</button>`:'<p>Aguardando o início da partida…</p>'}
+  <p>Ao iniciar, a lista fecha e as três frases aparecem. Você libera o cronômetro depois da leitura.</p>
+  <button class="primary" data-do="start" ${canStart?'':'disabled'}>Iniciar partida</button>`:'<p>Aguardando o início da partida…</p>'}
   </section><section class="list"><h3>Prontos · ${ready}/${s.players.length}</h3>
   ${s.players.map(p=>`<div class="line"><strong>${esc(p.name)}${p.id===s.me?' (você)':''}</strong><span>${p.ready?'✓ Pronto':'Escrevendo…'}</span>${s.host && p.id!==s.me?action('remove:'+p.id,'Remover','quiet'):''}</div>`).join('')||'<p>Convide alguém para começar.</p>'}</section></div>`
 }
@@ -68,11 +68,17 @@ function round(s){
   const a=s.players.find(p=>p.id===s.author)
   const result=s.phase==='result'
   const self=s.author===s.me
-  const vote=!result && s.choice===undefined && !self && s.me
-  const message=result?'A mentira era a '+ 'ABC'[s.lie]+'!':self?'É a sua vez de blefar!':s.choice!==undefined?'Palpite enviado. Aguarde a revelação.':!s.me?'Vote no seu dispositivo.':'Qual é a mentira? Seu voto é definitivo.'
-  return `<div class="round"><div class="row between"><div class="eyebrow">RODADA ${s.round} / ${s.players.length} &nbsp; • &nbsp; ${s.count}/${s.players.length-1} VOTOS</div>${result?'':'<strong id="clock"></strong>'}</div>
+  const reading=s.phase==='reading'
+  const vote=s.phase==='vote' && s.choice===undefined && !self && s.me
+  const message=reading
+    ? (self?'Leia suas três frases em voz alta, sem revelar a mentira.':'Ouçam as três frases antes de votar.')
+    : result?'A mentira era a '+ 'ABC'[s.lie]+'!':self?'É a sua vez de blefar!':s.choice!==undefined?'Palpite enviado. Aguarde a revelação.':!s.me?'Vote no seu dispositivo.':'Qual é a mentira? Seu voto é definitivo.'
+  return `<div class="round"><div class="row between"><div class="eyebrow">RODADA ${s.round} / ${s.players.length} &nbsp; • &nbsp; ${reading?'LEITURA':s.count+'/'+(s.players.length-1)+' VOTOS'}</div>${result||reading?'':'<strong id="clock"></strong>'}</div>
   <h2>${esc(a.name)}</h2><p aria-live="polite">${message}</p>
   ${s.options.map((v,i)=>`<button class="choice c${i} ${result&&s.lie===i?'lie':''} ${s.choice===i?'picked':''}" data-do="vote:${i}" ${vote?'':'disabled'}><b>${'ABC'[i]}</b><span>${esc(v)}</span><small>${s.choice===i?'Seu voto ':''}${result?(s.lie===i?'Mentira':'Verdade')+' · '+s.totals[i]+' voto(s)':''}</small></button>`).join('')}
+  ${reading ? (s.host
+    ? `<div class="row between"><p>Terminou a leitura?</p>${action('openVoting','Iniciar votação · '+s.seconds+'s')}</div>`
+    : '<p>Aguardando o organizador iniciar a votação.</p>') : ''}
   ${result?`<div class="row between"><p>${self?'Agora conte as histórias!':s.choice===undefined?'Hora de ouvir as histórias!':s.choice===s.lie?'Acertou! +10 pontos':'Você caiu no caô!'}</p>${s.host?action('next',s.round===s.players.length?'Ver pódio →':'Próxima rodada →'):''}</div>${ranking(s)}`:''}</div>`
 }
 function podium(s){
@@ -156,8 +162,9 @@ $('main').onclick=async e=>{
   }
   if(op==='participate') $('main').innerHTML=panel('Entre como jogador',`<form id="join">${field('Seu nome','name',40,'Nome ou apelido')}<button class="primary">Continuar →</button></form>`)
   if(op==='edit'||op==='cancel'){editing=op==='edit';last=null;show(state)}
-  if(op==='start' && !confirm('Fechar inscrições e começar agora?'+(!state.me?' Você ficará apenas como organizador.':''))) return
+  if(op==='start' && !confirm('Fechar inscrições e começar a leitura?'+(!state.me?' Você ficará apenas como organizador.':''))) return
   if(op==='start'||op==='next') request('next',{round:state.round})
+  if(op==='openVoting') request('openVoting',{round:state.round})
   if(op==='vote') request('vote',{choice:Number(id),round:state.round})
   if(op==='remove' && confirm('Remover esta pessoa e suas histórias?')) request('remove',{id})
   if(op==='delete' && confirm('Excluir definitivamente a sala, os votos e todas as histórias?')) request('delete')

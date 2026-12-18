@@ -17,7 +17,7 @@ npm start
 2. Clique em **Também quero jogar**. Informe seu nome, duas verdades e uma mentira. Para corrigir, substitua as três frases antes do início.
 3. Copie o convite e cole em outro perfil de navegador ou em uma janela anônima para simular uma segunda pessoa. Uma segunda aba normal compartilha a mesma identidade.
 4. Abra o **telão** na sala do organizador. Compartilhe apenas essa aba. O telão mostra as alternativas e a contagem, sem destacar seu palpite.
-5. Inicie quando todos estiverem prontos. Na sua própria rodada, responda às perguntas do grupo enquanto os outros votam. O primeiro voto é definitivo.
+5. Inicie quando todos estiverem prontos. Cada rodada começa com a leitura das três frases, sem cronômetro e com os palpites bloqueados. Quando o autor terminar de ler, clique em **Iniciar votação** na aba do organizador. Só então começa o tempo escolhido. Isso também vale quando você for o autor. O primeiro voto é definitivo.
 6. Quando todos os demais votarem ou o cronômetro zerar, o jogo revela a resposta e a distribuição dos votos. Converse sobre as histórias e clique em **Próxima rodada**. No fim, clique em **Ver pódio**.
 
 ## Para jogar de casa
