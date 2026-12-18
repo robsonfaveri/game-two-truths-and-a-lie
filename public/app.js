@@ -60,9 +60,11 @@ function lobby(s,me){
   </section><section class="list"><h3>Prontos · ${ready}/${s.players.length}</h3>
   ${s.players.map(p=>`<div class="line"><strong>${esc(p.name)}${p.id===s.me?' (você)':''}</strong><span>${p.ready?'✓ Pronto':'Escrevendo…'}</span>${s.host && p.id!==s.me?action('remove:'+p.id,'Remover','quiet'):''}</div>`).join('')||'<p>Convide alguém para começar.</p>'}</section></div>`
 }
+const points = n => n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})
+const countLabel = (n,one,many) => n+' '+(n===1?one:many)
 function ranking(s){
   const sorted=[...s.players].sort((a,b)=>b.score-a.score)
-  return `<section class="list"><h3>Classificação</h3>${sorted.map(p=>`<div class="line"><span>${sorted.findIndex(q=>p.score===q.score)+1}º</span><strong>${esc(p.name)}</strong><b>${p.score} pts</b></div>`).join('')}</section>`
+  return `<section class="list"><h3>${s.phase==='end'?'Classificação final':'Parcial da partida'}</h3><p>Até 50 pontos por acertar e 50 por enganar.</p>${sorted.map(p=>`<div class="line"><span>${sorted.findIndex(q=>p.score===q.score)+1}º</span><strong>${esc(p.name)}<small class="stats">${countLabel(p.hits,'acerto','acertos')} · ${countLabel(p.fooled,'pessoa enganada','pessoas enganadas')}</small></strong><b>${points(p.score)} pts</b></div>`).join('')}</section>`
 }
 function round(s){
   const a=s.players.find(p=>p.id===s.author)
@@ -79,13 +81,22 @@ function round(s){
   ${reading ? (s.host
     ? `<div class="row between"><p>Terminou a leitura?</p>${action('openVoting','Iniciar votação · '+s.seconds+'s')}</div>`
     : '<p>Aguardando o organizador iniciar a votação.</p>') : ''}
-  ${result?`<div class="row between"><p>${self?'Agora conte as histórias!':s.choice===undefined?'Hora de ouvir as histórias!':s.choice===s.lie?'Acertou! +10 pontos':'Você caiu no caô!'}</p>${s.host?action('next',s.round===s.players.length?'Ver pódio →':'Próxima rodada →'):''}</div>${ranking(s)}`:''}</div>`
+  ${result?`<div class="row between"><p>${self?'Agora conte as histórias!':s.choice===undefined?'Hora de ouvir as histórias!':s.choice===s.lie?'Acertou a mentira!':'Você caiu no caô!'}</p>${s.host?action('next',s.round===s.players.length?'Ver pódio →':'Próxima rodada →'):''}</div>${ranking(s)}`:''}</div>`
 }
 function podium(s){
-  const prizes=[['score','Campeão da dinâmica','pontos'],['hits','Sherlock Holmes','acertos'],['fooled','Mestre da ilusão','enganados']]
-  return `<div class="eyebrow">FIM DE JOGO</div><h2>Hora dos troféus!</h2><div class="prizes">${prizes.map(([key,title,unit],i)=>{
-    const max=Math.max(...s.players.map(p=>p[key]))
-    return `<section class="c${i}"><strong>${title}</strong><h3>${max?s.players.filter(p=>p[key]===max).map(p=>esc(p.name)).join(' • '):'Sem vencedor'}</h3>${max} ${unit}</section>`
+  const prizes=[
+    ['score','🏆 Campeão da dinâmica',n=>points(n)+' de 100 pontos'],
+    ['hits','🕵️ Sherlock Holmes',n=>countLabel(n,'acerto','acertos')],
+    ['fooled','🤥 Mestre da Ilusão',n=>countLabel(n,'pessoa enganada','pessoas enganadas')],
+    ['misses','🐣 Coração Puro',n=>countLabel(n,'vez que caiu no caô','vezes que caiu no caô')]
+  ]
+  return `<div class="eyebrow">FIM DE JOGO</div><h2>Hora dos troféus!</h2><div class="prizes">${prizes.map(([key,title,describe],i)=>{
+    const tracked=s.players.every(p=>Number.isFinite(p[key]))
+    const max=tracked?Math.max(...s.players.map(p=>p[key])):0
+    const winners=s.players.filter(p=>p[key]===max && max>0)
+    const names=winners.map(p=>esc(p.name)).join(' • ')
+    const detail=tracked?describe(max):'Esta partida começou antes do registro de erros.'
+    return `<section class="c${i}"><strong>${title}</strong><h3>${names||'Sem vencedor'}</h3>${detail}</section>`
   }).join('')}</div>${ranking(s)}`
 }
 function clock(){

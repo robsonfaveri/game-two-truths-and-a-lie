@@ -36,6 +36,7 @@ function prepareRounds(g) {
     const options = shuffle(p.options.filter(text => text !== p.lie))
     options.splice(positions[i], 0, p.lie)
     p.options = options
+    p.misses = 0
   })
 }
 
@@ -57,12 +58,15 @@ export function tick(g, now) {
   g.phase = 'result'
   const a = author(g)
   const lie = a.options.indexOf(a.lie)
-  const previous = a.fooled
+  // Só votos enviados contam. Salas antigas não registravam quem errou.
   for (const [id, choice] of Object.entries(g.votes)) {
-    if (choice === lie) g.players.find(p => p.id === id).hits++
-    else a.fooled++
+    const voter = g.players.find(p => p.id === id)
+    if (choice === lie) voter.hits++
+    else {
+      a.fooled++
+      if (voter.misses !== undefined) voter.misses++
+    }
   }
-  if (a.fooled - previous === g.players.length - 1) a.bonus = 10
   return true
 }
 
@@ -74,7 +78,7 @@ export function act(g, key, input, now) {
     const name = clean(input.name, 40)
     check(!g.players.some(p => normalize(p.name) === normalize(name)), 'Esse nome já está em uso. Use um sobrenome ou volte ao navegador do cadastro.')
     const next = key === g.host ? key : token()
-    g.players.push({ key: next, id: token().slice(0,12), name, hits: 0, fooled: 0, bonus: 0 })
+    g.players.push({ key: next, id: token().slice(0,12), name, hits: 0, fooled: 0, misses: 0 })
     return next
   }
   if (action === 'stories') {
@@ -121,9 +125,12 @@ export function act(g, key, input, now) {
 // Lista explícita dos campos visíveis. Nem o organizador recebe as histórias futuras.
 export function view(g, key, now) {
   const me = player(g, key)
+  // O denominador é fixo durante a partida. Cada habilidade vale até 50.
+  const opportunities = Math.max(1, g.players.length - 1)
   const v = { phase:g.phase, seconds:g.seconds, round:g.round, now, host:key === g.host,
     me:me?.id, players:g.players.map(p=>({id:p.id,name:p.name,ready:!!p.options,
-      hits:p.hits,fooled:p.fooled,bonus:p.bonus,score:p.hits*10+p.fooled*2+p.bonus})) }
+      hits:p.hits,fooled:p.fooled,misses:p.misses,
+      score:Math.round(5000 * (p.hits + p.fooled) / opportunities) / 100})) }
   if (['reading','vote','result'].includes(g.phase)) {
     const a = author(g)
     const votes = Object.values(g.votes)

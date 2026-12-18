@@ -52,12 +52,14 @@ test('tempo esgotado, abstenção, rodada antiga e apuração idempotente',()=>{
   assert.equal(tick(g,30000),true)
   assert.equal(tick(g,30001),false)
   assert.equal(a.fooled,1)
-  assert.equal(a.bonus,0)
+  assert.equal(b.misses,1)
+  assert.equal(g.players.reduce((n,p)=>n+p.misses,0),1)
+  assert.equal(view(g,'',30001).players.find(p=>p.id===a.id).score,25)
   next(g)
   assert.throws(()=>act(g,a.key,{action:'vote',round:1,choice:0},1))
 })
 
-test('14 participantes, uma vez por pessoa, bônus e classificação',()=>{
+test('14 participantes, uma vez por pessoa, pontuação e classificação',()=>{
   const g=setup(14)
   const seen=new Set()
   for(let i=0;i<14;i++){
@@ -72,7 +74,7 @@ test('14 participantes, uma vez por pessoa, bônus e classificação',()=>{
   next(g)
   assert.equal(seen.size,14)
   assert.equal(g.phase,'end')
-  assert.deepEqual(view(g,'',2).players.map(p=>p.score).sort((a,b)=>b-a),[166,...Array(13).fill(120)])
+  assert.deepEqual(view(g,'',2).players.map(p=>p.score).sort((a,b)=>b-a),[100,...Array(13).fill(46.15)])
 })
 
 test('permissões, nomes duplicados e cadastro incompleto',()=>{
@@ -149,4 +151,32 @@ test('a mesma ordem sobrevive a recarregamento, leitura, votação e revelação
     assert.equal(result.lie,lie)
     assert.equal(result.totals[lie],13)
   }
+})
+
+test('acertos e blefes com pesos iguais e sem bônus',()=>{
+  const g=setup(14)
+  assert.ok(view(g,'',0).players.every(p=>p.score===0))
+  const pairs=[[12,4],[10,10],[5,13],[13,0],[0,13],[13,13]]
+  pairs.forEach(([hits,fooled],i)=>Object.assign(g.players[i],{hits,fooled}))
+  assert.deepEqual(view(g,'',0).players.slice(0,6).map(p=>p.score),[61.54,76.92,69.23,50,50,100])
+})
+
+test('Coração Puro registra apenas palpites incorretos, inclusive em salas de espera antigas',()=>{
+  const g=setup(4)
+  g.players.forEach(p=>{delete p.misses})
+  for(let i=0;i<4;i++){
+    next(g)
+    const a=g.players.find(p=>p.id===g.order[i])
+    const lie=a.options.indexOf(a.lie)
+    for(const [j,p] of g.players.entries()){
+      if(p===a || j===3) continue
+      vote(g,p,j<2?(lie+1)%3:lie)
+    }
+    tick(g,31000)
+  }
+  next(g)
+  const players=view(g,'',32000).players
+  assert.deepEqual(players.map(p=>p.misses),[3,3,0,0])
+  assert.deepEqual(players.map(p=>p.hits),[0,0,3,0])
+  assert.deepEqual(players.map(p=>p.fooled),[1,1,2,2])
 })

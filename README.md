@@ -40,13 +40,20 @@ Nesse exemplo, aponte o proxy HTTPS da máquina para 127.0.0.1:3000 na raiz do d
 
 ## Pontos e prêmios
 
-| Ação | Pontos |
-| --- | ---: |
-| Descobrir a mentira | 10 |
-| Por pessoa que caiu no seu blefe | 2 |
-| Enganar todos os demais, sem abstenções | 10 extras |
+A nota final varia de 0 a 100. Cada participante pode acertar uma vez por colega e enganar cada colega uma vez. A nota parcial usa o mesmo total de oportunidades até o fim do jogo.
 
-Ganham o título de campeão os maiores totais, Sherlock Holmes os maiores números de acertos e Mestre da ilusão os maiores números de pessoas enganadas. Empates compartilham a posição. Sem pontos na categoria, não há vencedor.
+**Nota = 50 × (acertos + pessoas enganadas) ÷ (participantes − 1)**
+
+Com 14 jogadores, quem acertar 10 vezes e enganar 10 pessoas termina com 76,92 pontos. Não há bônus. A nota é arredondada apenas após somar as duas parcelas.
+
+| Prêmio | Critério |
+| --- | --- |
+| Campeão da dinâmica | Maior nota final |
+| Sherlock Holmes | Mais acertos |
+| Mestre da Ilusão | Mais pessoas enganadas |
+| Coração Puro | Mais palpites errados |
+
+Abstenções não somam pontos nem contam como erros. Um prêmio pode ter vários vencedores em caso de empate. Uma pessoa pode ganhar várias categorias. Quando todos ficam com zero na categoria, ela fica sem vencedor. Partidas iniciadas antes do registro de erros não concorrem a Coração Puro.
 
 ## Funcionamento e privacidade
 

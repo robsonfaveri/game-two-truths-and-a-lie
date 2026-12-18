@@ -77,11 +77,13 @@ dialog::backdrop{background:#191826ab}
 .choice small{font-size:15px;max-width:120px}
 .picked,.lie{outline:3px dashed;outline-offset:4px}
 .lie{background:var(--ink);color:white;outline-color:var(--ink)}
-.prizes{grid-template-columns:repeat(3,1fr);gap:20px;margin:32px 0}
+.stats{display:block;color:#57545d;font-size:14px;font-weight:400}
+.prizes{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:32px 0}
 .prizes section{align-self:stretch;min-width:0}
 .prizes .c0{background:var(--yellow)}
 .prizes .c1{background:var(--lilac)}
 .prizes .c2{background:#ff826c}
+.prizes .c3{background:#a1e7c6}
 main>.eyebrow{margin-top:48px}
 main{padding-bottom:35px}
 #toast:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:var(--ink);color:white;padding:12px 20px;border-radius:12px}
