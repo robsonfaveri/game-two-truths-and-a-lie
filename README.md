@@ -4,12 +4,9 @@ Jogo em português para 2 a 50 pessoas, com cadastro antecipado, votação sincr
 
 ## Jogar online
 
-Escolha um dos links para criar a sala. Os dois oferecem as mesmas regras.
+[Jogar no GitHub Pages](https://robsonfaveri.github.io/game-two-truths-and-a-lie/)
 
-- [Jogar no GitHub Pages](https://robsonfaveri.github.io/game-two-truths-and-a-lie/)
-- [Jogar no site original](https://cao-ou-verdade.reassuringcocoa32.chatgpt.site/)
-
-**Cada versão tem servidor e banco de dados próprios.** Salas, participantes, votos e placares ficam separados. Use **Copiar convite** e envie o link ao grupo. Para voltar à partida, abra o mesmo convite no navegador e no dispositivo usados no cadastro.
+Crie uma sala, use **Copiar convite** e envie o link ao grupo. Para voltar à partida, abra o mesmo convite no navegador e no dispositivo usados no cadastro.
 
 ## Como jogar
 
@@ -66,8 +63,8 @@ Abra [localhost:3000](http://localhost:3000). Para simular um segundo jogador, u
 ## Manter as versões publicadas
 
 - **Branch `main`** — contém o servidor Node.js, os testes e a interface em `public/`. Os comandos de execução local e Docker usam essa versão.
-- **Branch [`gh-pages`](https://github.com/robsonfaveri/game-two-truths-and-a-lie/tree/gh-pages)** — contém a interface publicada pelo GitHub Pages. Ao levar mudanças de `public/` para a raiz dessa branch, preserve os caminhos relativos, o prefixo `/game-two-truths-and-a-lie/` nos convites e a API exclusiva em `https://cao-pages-api.reassuringcocoa32.chatgpt.site/api`.
-- **Servidores** — o site original e a API do GitHub Pages são projetos separados no ChatGPT Sites. Cada um usa seu próprio banco D1. Para atualizar a lógica de votação ou pontuação nos dois ambientes, publique a alteração em cada projeto separadamente.
+- **Branch [`gh-pages`](https://github.com/robsonfaveri/game-two-truths-and-a-lie/tree/gh-pages)** — contém a interface publicada pelo GitHub Pages. Ao levar mudanças de `public/` para a raiz dessa branch, preserve os caminhos relativos, o prefixo `/game-two-truths-and-a-lie/` nos convites e o endereço da API configurado em `app.js`.
+- **Servidores** — o site original e a API do GitHub Pages são projetos independentes. Cada um usa seu próprio banco D1. Para atualizar a lógica de votação ou pontuação nos dois ambientes, publique a alteração em cada projeto separadamente.
 
 Um commit na `main` não atualiza automaticamente os dois sites. Após publicar, teste a criação de sala, o convite e o telão em cada endereço. Um convite do GitHub Pages deve abrir no GitHub Pages.
 
