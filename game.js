@@ -125,12 +125,10 @@ export function act(g, key, input, now) {
 // Lista explícita dos campos visíveis. Nem o organizador recebe as histórias futuras.
 export function view(g, key, now) {
   const me = player(g, key)
-  // O denominador é fixo durante a partida. Cada habilidade vale até 50.
-  const opportunities = Math.max(1, g.players.length - 1)
   const v = { phase:g.phase, seconds:g.seconds, round:g.round, now, host:key === g.host,
     me:me?.id, players:g.players.map(p=>({id:p.id,name:p.name,ready:!!p.options,
       hits:p.hits,fooled:p.fooled,misses:p.misses,
-      score:Math.round(5000 * (p.hits + p.fooled) / opportunities) / 100})) }
+      score:p.hits + p.fooled})) }
   if (['reading','vote','result'].includes(g.phase)) {
     const a = author(g)
     const votes = Object.values(g.votes)

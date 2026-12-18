@@ -60,11 +60,20 @@ function lobby(s,me){
   </section><section class="list"><h3>Prontos · ${ready}/${s.players.length}</h3>
   ${s.players.map(p=>`<div class="line"><strong>${esc(p.name)}${p.id===s.me?' (você)':''}</strong><span>${p.ready?'✓ Pronto':'Escrevendo…'}</span>${s.host && p.id!==s.me?action('remove:'+p.id,'Remover','quiet'):''}</div>`).join('')||'<p>Convide alguém para começar.</p>'}</section></div>`
 }
-const points = n => n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})
 const countLabel = (n,one,many) => n+' '+(n===1?one:many)
 function ranking(s){
   const sorted=[...s.players].sort((a,b)=>b.score-a.score)
-  return `<section class="list"><h3>${s.phase==='end'?'Classificação final':'Parcial da partida'}</h3><p>Até 50 pontos por acertar e 50 por enganar.</p>${sorted.map(p=>`<div class="line"><span>${sorted.findIndex(q=>p.score===q.score)+1}º</span><strong>${esc(p.name)}<small class="stats">${countLabel(p.hits,'acerto','acertos')} · ${countLabel(p.fooled,'pessoa enganada','pessoas enganadas')}</small></strong><b>${points(p.score)} pts</b></div>`).join('')}</section>`
+  return `<section class="list board">
+    <h3>${s.phase==='end'?'Classificação final':'Parcial da partida'}</h3>
+    <p>1 ponto por acerto e 1 por pessoa enganada.</p>
+    <table aria-label="Classificação por pontos">
+      <thead><tr><th scope="col">Jogador</th><th scope="col">Acertos</th><th scope="col">Enganados</th><th scope="col">Total</th></tr></thead>
+      <tbody>${sorted.map(p=>`<tr>
+        <th scope="row"><span>${sorted.findIndex(q=>p.score===q.score)+1}º</span> ${esc(p.name)}</th>
+        <td>${p.hits}</td><td>${p.fooled}</td><td><strong>${p.score}</strong></td>
+      </tr>`).join('')}</tbody>
+    </table>
+  </section>`
 }
 function round(s){
   const a=s.players.find(p=>p.id===s.author)
@@ -81,11 +90,12 @@ function round(s){
   ${reading ? (s.host
     ? `<div class="row between"><p>Terminou a leitura?</p>${action('openVoting','Iniciar votação · '+s.seconds+'s')}</div>`
     : '<p>Aguardando o organizador iniciar a votação.</p>') : ''}
-  ${result?`<div class="row between"><p>${self?'Agora conte as histórias!':s.choice===undefined?'Hora de ouvir as histórias!':s.choice===s.lie?'Acertou a mentira!':'Você caiu no caô!'}</p>${s.host?action('next',s.round===s.players.length?'Ver pódio →':'Próxima rodada →'):''}</div>${ranking(s)}`:''}</div>`
+  ${result?`<div class="row between"><p>${self?'Você ganhou '+countLabel(a.fooled,'ponto','pontos')+' nesta rodada!':s.choice===undefined?'Hora de ouvir as histórias!':s.choice===s.lie?'Acertou! +1 ponto':'Você caiu no caô!'}</p>${s.host?action('next',s.round===s.players.length?'Ver pódio →':'Próxima rodada →'):''}</div>`:''}
+  ${ranking(s)}</div>`
 }
 function podium(s){
   const prizes=[
-    ['score','🏆 Campeão da dinâmica',n=>points(n)+' de 100 pontos'],
+    ['score','🏆 Campeão da dinâmica',n=>countLabel(n,'ponto','pontos')],
     ['hits','🕵️ Sherlock Holmes',n=>countLabel(n,'acerto','acertos')],
     ['fooled','🤥 Mestre da Ilusão',n=>countLabel(n,'pessoa enganada','pessoas enganadas')],
     ['misses','🐣 Coração Puro',n=>countLabel(n,'vez que caiu no caô','vezes que caiu no caô')]

@@ -66,7 +66,7 @@ test('HTTP: reconexão, 14 sessões, telão, voto simultâneo e exclusão', asyn
     assert.equal(result.totals[choice],13)
   }
   const end=await api('next',host.key,{round:14})
-  assert.ok(end.players.every(p=>p.score===50 && p.hits===13 && p.misses===0 && p.fooled===0))
+  assert.ok(end.players.every(p=>p.score===13 && p.hits===13 && p.misses===0 && p.fooled===0))
   await api('delete',host.key)
   await api('state','',{},400)
 })

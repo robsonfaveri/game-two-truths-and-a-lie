@@ -40,15 +40,15 @@ Nesse exemplo, aponte o proxy HTTPS da máquina para 127.0.0.1:3000 na raiz do d
 
 ## Pontos e prêmios
 
-A nota final varia de 0 a 100. Cada participante pode acertar uma vez por colega e enganar cada colega uma vez. A nota parcial usa o mesmo total de oportunidades até o fim do jogo.
+**Total = acertos + pessoas enganadas.**
 
-**Nota = 50 × (acertos + pessoas enganadas) ÷ (participantes − 1)**
+Cada mentira que você descobrir vale 1 ponto. Na sua rodada, cada colega que errar o palpite dá 1 ponto a você. Quem não votar não pontua nem dá ponto ao autor. Não há bônus ou descontos.
 
-Com 14 jogadores, quem acertar 10 vezes e enganar 10 pessoas termina com 76,92 pontos. Não há bônus. A nota é arredondada apenas após somar as duas parcelas.
+Exemplo com 14 jogadores: 10 acertos e 10 pessoas enganadas somam 20 pontos. O máximo é 26 pontos (13 + 13). O placar mostra as três colunas durante a partida e atualiza os totais a cada revelação.
 
 | Prêmio | Critério |
 | --- | --- |
-| Campeão da dinâmica | Maior nota final |
+| Campeão da dinâmica | Maior total de pontos |
 | Sherlock Holmes | Mais acertos |
 | Mestre da Ilusão | Mais pessoas enganadas |
 | Coração Puro | Mais palpites errados |
